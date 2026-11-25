@@ -117,12 +117,22 @@ impl Pr {
 
 /// The tree of patch `old` replayed onto the parent of `new`, so that a
 /// diff from it to `new` shows what changed in the patch and not what
-/// changed in the base under it. An error when the replay conflicts.
-pub fn replay(cwd: &PathBuf, old: &str, new: &str) -> io::Result<String> {
+/// changed in the base under it, and whether the replay conflicted. A
+/// conflicted file has conflict markers in the tree.
+pub fn replay(cwd: &PathBuf, old: &str, new: &str) -> io::Result<(String, bool)> {
     let (base, onto) = (format!("--merge-base={old}^"), format!("{new}^"));
-    // exits 1 on a conflict, which git() turns into an error
-    let out = git(cwd, &["merge-tree", "--write-tree", "--no-messages", &base, &onto, old])?;
-    Ok(out.lines().next().unwrap_or_default().to_string())
+    let out = Command::new("git")
+        .current_dir(cwd)
+        .args(["merge-tree", "--write-tree", "--no-messages", &base, &onto, old])
+        .output()?;
+    // 1 is a conflict, with the tree still written
+    let conflict = match out.status.code() {
+        Some(0) => false,
+        Some(1) => true,
+        _ => return Err(io::Error::other(String::from_utf8_lossy(&out.stderr).trim().to_string())),
+    };
+    let text = String::from_utf8_lossy(&out.stdout);
+    Ok((text.lines().next().unwrap_or_default().to_string(), conflict))
 }
 
 /// The range-diff of the patches of two commits, without its own header;
@@ -379,7 +389,7 @@ mod tests {
         let text = d.lines.iter().map(|l| l.text.as_str()).collect::<Vec<_>>().join("\n");
         assert!(text.contains("\n-one\n+two"), "{text}");
         assert!(!text.contains("upstream"), "{text}");
-        // a patch that does not apply on the new base falls back to range-diff
+        // a patch that conflicts on the new base shows the conflict
         sh(&["checkout", "-q", "--detach", "upstream"]);
         let nine = lines.replace("line 9", "line nine");
         commit("f", &nine, "f: spell out nine");
@@ -389,7 +399,8 @@ mod tests {
         let repo = crate::Repo::open(&dir, &args).unwrap();
         let d = repo.patch_set_details(0, None, Some(0), &crate::DiffOpts::default());
         let text = d.lines.iter().map(|l| l.text.as_str()).collect::<Vec<_>>().join("\n");
-        assert!(text.contains("(range-diff)"), "{text}");
+        assert!(text.contains("with conflicts") && text.contains("\n-<<<<<<<"), "{text}");
+        assert!(!text.contains("(range-diff)"), "{text}");
         std::fs::remove_dir_all(dir).unwrap();
     }
 

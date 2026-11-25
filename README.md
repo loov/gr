@@ -25,8 +25,8 @@ whether it changed, and the bar under the diff picks the patch set to show
 and the one to compare it with. Compared with an older patch set, the
 diff shows only what the author changed: `git merge-tree` (git 2.40 or
 newer) replays the older patch onto the newer one's parent first, so a
-rebase adds nothing. A patch that no longer applies there gets the
-`git range-diff` instead.
+rebase adds nothing. Where the replay conflicts, the conflict markers
+and the older side show as removed lines.
 
 `gr gerrit cl <number> [repo] [--remote origin]` does the same for a
 Gerrit change: it lists the patch sets with `git ls-remote` from

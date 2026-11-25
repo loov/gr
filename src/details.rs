@@ -482,11 +482,12 @@ fn parse_diff(b: &mut Builder, diff: &str) {
 }
 
 /// Header lines naming patch set `set` of `ch` and, for `since`
-/// (k, replayed), what the diff compares it with.
+/// (k, replayed), what the diff compares it with: Some(conflicted) when
+/// patch set k replayed onto this one's base.
 fn patch_set_lines(
     ch: &crate::pr::Change,
     set: usize,
-    since: Option<(usize, bool)>,
+    since: Option<(usize, Option<bool>)>,
 ) -> Vec<String> {
     let what = match ch.marks()[set] {
         crate::pr::Mark::New => "new".to_string(),
@@ -495,11 +496,14 @@ fn patch_set_lines(
     };
     let mut lines = vec![format!("Patch set: v{} of {}, {what}", set + 1, ch.sets.len())];
     match since {
-        Some((k, true)) => {
-            lines.push(format!("Diff: changes since v{}, rebased onto this base", k + 1))
+        Some((k, Some(conflicted))) => {
+            let with = if conflicted { ", with conflicts as removed lines" } else { "" };
+            lines.push(format!("Diff: changes since v{}, rebased onto this base{with}", k + 1))
         }
-        Some((k, false)) => lines
-            .push(format!("Diff: own; v{} does not apply on this base, range-diff below", k + 1)),
+        Some((k, None)) => lines.push(format!(
+            "Diff: own; v{} does not rebase onto this base, range-diff below",
+            k + 1
+        )),
         None => {}
     }
     lines
@@ -566,7 +570,7 @@ impl Repo {
             vec!["diff-tree", "-r", "--cc", "--no-commit-id", "--root"]
         };
         args.extend(&diff_args);
-        if let Some(Ok(tree)) = &replayed {
+        if let Some(Ok((tree, _))) = &replayed {
             args.push(tree);
         }
         match c.id() {
@@ -583,10 +587,12 @@ impl Repo {
             if c.is_fake() {
                 b.push(format!("    {}", c.subject()), Kind::Plain);
             } else {
-                let since = cmp.map(|(k, _)| (k, matches!(replayed, Some(Ok(_)))));
+                let since = cmp.map(|(k, _)| {
+                    (k, replayed.as_ref().and_then(|r| r.as_ref().ok()).map(|r| r.1))
+                });
                 let patch = set.map(|(ch, s)| patch_set_lines(ch, s, since)).unwrap_or_default();
                 self.header(&mut b, c, &patch);
-                if let (Some((ch, s)), Some((k, false))) = (set, since) {
+                if let (Some((ch, s)), Some((k, None))) = (set, since) {
                     self.range_diff(&mut b, ch, s, k);
                 }
             }
