@@ -142,8 +142,8 @@ pub(crate) fn segs(
 ) -> Vec<Seg> {
     let first = row / EVERY * EVERY;
     let mut lanes = snapshots[row / EVERY].clone();
-    for r in first..row {
-        lanes.step(r, &parent_rows(&commits[r], &rows));
+    for (r, c) in commits[first..row].iter().enumerate() {
+        lanes.step(first + r, &parent_rows(c, &rows));
     }
     let seg = |x0: usize, y0, x1: usize, y1, color: u8| Seg {
         x0: x0 as f32,
