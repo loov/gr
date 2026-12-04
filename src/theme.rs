@@ -120,7 +120,7 @@ impl Theme {
         v.faint_bg_color = self.mix(0.04);
         v.extreme_bg_color =
             self.bg.lerp_to_gamma(if dark { Color32::BLACK } else { Color32::WHITE }, 0.3);
-        v.code_bg_color = self.mix(0.08);
+        v.code.bg_color = self.mix(0.08);
         v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, self.mix(0.15));
         for (w, t) in [
             (&mut v.widgets.inactive, 0.12),

@@ -778,6 +778,8 @@ impl App {
             .id_salt("commits")
             .resizable(true)
             .sense(Sense::click())
+            // rows are exactly LIST_H; the paging and scroll maths rely on it
+            .cell_margin(egui::Margin::ZERO)
             .animate_scrolling(false)
             .auto_shrink(false)
             .cell_layout(Layout::left_to_right(Align::Center))
