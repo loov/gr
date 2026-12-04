@@ -18,7 +18,7 @@ use gr::{
 };
 
 const ROW_H: f32 = 18.0;
-/// Commit list rows hold two lines: subject, then committer and date.
+/// Commit list rows hold two lines: subject, then author and date.
 const LIST_H: f32 = 2.0 * ROW_H;
 /// Horizontal distance between graph lanes.
 const LANE_W: f32 = 9.0;
@@ -1604,7 +1604,7 @@ fn location_row(
 }
 
 /// A commit list row: graph, refs and subject on the first line;
-/// committer and short date on the second.
+/// author and short date on the second.
 /// `done` names the branches whose own commits are all ok; their labels get a ✓.
 /// Returns the name of the ref label under the pointer.
 /// Version `k` of a patch, coloured by `m`: the patch is new, changed,
@@ -1698,7 +1698,7 @@ fn draw_commit_cell<'a>(
 
     let weak = ui.visuals().weak_text_color();
     let y2 = y + ROW_H;
-    let date = galley(p, &c.committer_date_short(now), font(12.0, false), weak);
+    let date = galley(p, &c.author_date_short(now), font(12.0, false), weak);
     let mut date_x = rect.right() - date.size().x - 6.0;
     paint_text(p, date_x, y2, date, weak);
     if ok {
@@ -1720,7 +1720,7 @@ fn draw_commit_cell<'a>(
             p.galley(Pos2::new(date_x, y2 - g.size().y / 2.0), g, text);
         }
     }
-    let name = galley(p, c.committer_name(), font(12.0, false), weak);
+    let name = galley(p, c.author_name(), font(12.0, false), weak);
     // keep the name from running under the date
     p.with_clip_rect(Rect::from_x_y_ranges(rect.left()..=date_x - 8.0, rect.y_range())).galley(
         Pos2::new(text_x, y2 - name.size().y / 2.0),

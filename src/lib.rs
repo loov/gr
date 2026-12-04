@@ -163,17 +163,13 @@ impl Commit {
             local_time(self.committer_time)
         }
     }
-    pub fn committer_name(&self) -> &str {
-        let c = self.committer();
-        c.find(" <").map_or(c, |i| &c[..i])
-    }
     /// Commit time relative to `now`: "14:05" today, "Oct 21" this year,
     /// else "2024-03-05". Empty for the fake commits.
-    pub fn committer_date_short(&self, now: i64) -> String {
+    pub fn author_date_short(&self, now: i64) -> String {
         if self.is_fake() {
             return String::new();
         }
-        short_time(&local_time(self.committer_time), &local_time(now))
+        short_time(&local_time(self.author_time), &local_time(now))
     }
     pub fn body(&self) -> &str {
         self.field(4)
